@@ -1,12 +1,11 @@
-# URL generator with optional validation
+# URL generator with random segment
 function Invoke-UrcgUrlgen {
     param(
         [string]$template = "https://gofile.io/d/{rand}",
         [int]$length = 6,
         [string]$charset = "alnum",
         [int]$count = 1,
-        [switch]$unique,
-        [string]$validate = ""
+        [switch]$unique
     )
 
     if ($length -lt 1) { Write-Error "--length must be >= 1"; return }
@@ -31,7 +30,7 @@ function Invoke-UrcgUrlgen {
 
     while ($results.Count -lt $count) {
         if ($attempts++ -gt $maxAttempts) {
-            Write-Error "Cannot generate $count URLs (unique/validate too restrictive)"
+            Write-Error "Cannot generate $count unique URLs"
             $rng.Dispose(); return
         }
 
@@ -41,43 +40,6 @@ function Invoke-UrcgUrlgen {
         $url = $template -replace '\{rand\}', $rand
 
         if ($unique -and $seen.ContainsKey($url)) { continue }
-
-        if ($validate) {
-            $ok = $false
-            switch ($validate.ToLower()) {
-                'gofile' {
-                    try {
-                        $resp = Invoke-RestMethod -Uri "https://api.gofile.io/contents/$rand" `
-                                    -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-                        $ok = ($resp.status -eq 'ok')
-                    } catch {
-                        $code = $_.Exception.Response.StatusCode.value__
-                        if ($code -eq 429) {
-                            Write-Warning "Rate limited by Gofile API. Aborting validation."
-                            $rng.Dispose()
-                            return @()
-                        }
-                        $ok = $false
-                    }
-                }
-                'http' {
-                    try {
-                        $resp = Invoke-WebRequest -Uri $url -Method Head -MaximumRedirection 0 `
-                                    -TimeoutSec 5 -UseBasicParsing -ErrorAction Stop
-                        $ok = ($resp.StatusCode -ge 200 -and $resp.StatusCode -lt 400)
-                    } catch {
-                        $code = $_.Exception.Response.StatusCode.value__
-                        $ok = ($code -ge 200 -and $code -lt 400)
-                    }
-                }
-                default {
-                    Write-Error "Unknown --validate type: $validate"
-                    $rng.Dispose(); return
-                }
-            }
-            if (-not $ok) { continue }
-        }
-
         $seen[$url] = $true
         $results.Add($url)
     }
