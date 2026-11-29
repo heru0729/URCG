@@ -1,0 +1,249 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoFile Link Checker</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 30px 15px;
+    background: #111827;
+    color: #f9fafb;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+}
+
+h1 { font-size: 26px; }
+
+.panel {
+    background: #1f2937;
+    padding: 22px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #4b5563;
+    border-radius: 7px;
+    background: #111827;
+    color: white;
+    font-size: 15px;
+}
+
+textarea {
+    min-height: 130px;
+    resize: vertical;
+}
+
+button {
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 7px;
+    background: #16a34a;
+    color: white;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.secondary { background: #374151; }
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.stat {
+    background: #111827;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.stat strong {
+    display: block;
+    font-size: 25px;
+    margin-top: 8px;
+}
+
+#status { color: #9ca3af; }
+
+.result {
+    background: #111827;
+    padding: 12px;
+    border-radius: 7px;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+
+.result a { color: #60a5fa; }
+
+.success { border-left: 4px solid #22c55e; }
+.failure { border-left: 4px solid #ef4444; }
+
+@media(max-width:500px) {
+    .stats { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>GoFile Link Checker</h1>
+
+    <div class="panel">
+        <label for="ids">確認対象のGoFile ID（1行に1個）</label>
+        <textarea id="ids" placeholder="自分が管理するIDを入力"></textarea>
+
+        <button onclick="startCheck()" id="start">
+            判定開始
+        </button>
+        <button class="secondary" onclick="clearAll()">
+            リセット
+        </button>
+    </div>
+
+    <div class="panel">
+        <h2>処理状況</h2>
+        <div class="stats">
+            <div class="stat">
+                処理済み
+                <strong id="checked">0</strong>
+            </div>
+            <div class="stat">
+                正常
+                <strong id="success">0</strong>
+            </div>
+            <div class="stat">
+                Not Found
+                <strong id="failed">0</strong>
+            </div>
+        </div>
+        <p id="status">待機中</p>
+    </div>
+
+    <div class="panel">
+        <h2>正常アクセス</h2>
+        <div id="successList">まだありません</div>
+        <button class="secondary" onclick="copySuccess()">
+            正常リンクをコピー
+        </button>
+    </div>
+
+    <div class="panel">
+        <h2>Not Found</h2>
+        <div id="failedList">まだありません</div>
+    </div>
+</div>
+
+<script>
+let running = false;
+let successfulLinks = [];
+
+function clearAll() {
+    if (running) return;
+
+    successfulLinks = [];
+
+    document.getElementById("checked").textContent = "0";
+    document.getElementById("success").textContent = "0";
+    document.getElementById("failed").textContent = "0";
+    document.getElementById("status").textContent = "待機中";
+    document.getElementById("successList").textContent = "まだありません";
+    document.getElementById("failedList").textContent = "まだありません";
+    document.getElementById("ids").value = "";
+}
+
+function addResult(containerId, id, success) {
+    const container = document.getElementById(containerId);
+
+    if (container.textContent === "まだありません") {
+        container.textContent = "";
+    }
+
+    const div = document.createElement("div");
+    div.className = "result " + (success ? "success" : "failure");
+
+    if (success) {
+        const link = document.createElement("a");
+        link.href = "https://gofile.io/d/" + encodeURIComponent(id);
+        link.textContent = "https://gofile.io/d/" + id;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        div.appendChild(link);
+    } else {
+        div.textContent = id + " - Not Found";
+    }
+
+    container.appendChild(div);
+}
+
+async function startCheck() {
+    if (running) return;
+
+    const ids = document.getElementById("ids").value
+        .split(/\r?\n/)
+        .map(id => id.trim())
+        .filter(id => /^[a-zA-Z0-9]{6}$/.test(id));
+
+    if (ids.length === 0) {
+        alert("有効な6文字のIDを入力してください。");
+        return;
+    }
+
+    running = true;
+    document.getElementById("start").disabled = true;
+
+    let checked = 0;
+    let success = 0;
+    let failed = 0;
+
+    for (const id of ids) {
+        document.getElementById("status").textContent =
+            "確認中: " + id;
+
+        /*
+         * ブラウザからGoFileの応答を直接取得するには
+         * GoFile側のCORS許可またはサーバー側の確認処理が必要です。
+         * このHTML単体では確実な判定はできません。
+         */
+
+        checked++;
+
+        document.getElementById("checked").textContent = checked;
+    }
+
+    document.getElementById("status").textContent =
+        "判定処理の準備完了。実際のアクセス判定にはサーバー側の実装が必要です。";
+
+    running = false;
+    document.getElementById("start").disabled = false;
+}
+
+function copySuccess() {
+    navigator.clipboard.writeText(
+        successfulLinks.join("\n")
+    );
+}
+</script>
+</body>
+</html>
