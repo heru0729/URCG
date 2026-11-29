@@ -18,7 +18,8 @@ function Invoke-UrcgId {
         }
         $buf = New-Object byte[] $length
         $rng.GetBytes($buf)
-        $id = -join (for ($i = 0; $i -lt $length; $i++) { $chars[$buf[$i] % $chars.Length] })
+        $charsOut = for ($i = 0; $i -lt $length; $i++) { $chars[$buf[$i] % $chars.Length] }
+        $id = -join $charsOut
         if ($unique -and $seen.ContainsKey($id)) { continue }
         $seen[$id] = $true
         $results.Add($id)
