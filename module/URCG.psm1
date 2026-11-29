@@ -56,6 +56,9 @@ Commands:
   password   Generate random passwords
   color      Generate HEX/RGB colors
   id         Generate alphanumeric IDs
+  dice       Roll dice
+  coin       Toss a coin (Heads/Tails)
+  json       Generate dummy JSON user data
   --help     Show this help
   --version  Show version
 
