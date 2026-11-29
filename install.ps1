@@ -40,7 +40,7 @@ foreach ($f in $files) {
     Write-Host "  Downloaded: $($f.Path)"
 }
 
-$genNames = @('Number.ps1', 'Uuid.ps1')
+$genNames = @('Number.ps1', 'Uuid.ps1', 'Password.ps1', 'Color.ps1', 'Id.ps1', 'Dice.ps1', 'Coin.ps1', 'Json.ps1')
 foreach ($g in $genNames) {
     $dest = Join-Path $ModuleDir "Generators\$g"
     Invoke-WebRequest -Uri "$BaseUrl/module/Generators/$g" -OutFile $dest -UseBasicParsing
