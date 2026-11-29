@@ -50,6 +50,10 @@ $marker     = '# >>> URCG auto-import >>>'
 $endMarker  = '# <<< URCG auto-import <<<'
 $importLine = "Import-Module '$ModuleDir\URCG.psd1' -ErrorAction SilentlyContinue"
 
+$profileDir = Split-Path $PROFILE -Parent
+if (-not (Test-Path $profileDir)) {
+    New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+}
 if (-not (Test-Path $PROFILE)) {
     New-Item -ItemType File -Path $PROFILE -Force | Out-Null
 }
