@@ -4,9 +4,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GoFile Link Checker</title>
+<title>GoFile Random Generator</title>
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
@@ -21,7 +23,9 @@ body {
     margin: auto;
 }
 
-h1 { font-size: 26px; }
+h1 {
+    font-size: 26px;
+}
 
 .panel {
     background: #1f2937;
@@ -35,19 +39,15 @@ label {
     margin-bottom: 8px;
 }
 
-input, textarea {
+input {
     width: 100%;
     padding: 12px;
     border: 1px solid #4b5563;
     border-radius: 7px;
     background: #111827;
     color: white;
-    font-size: 15px;
-}
-
-textarea {
-    min-height: 130px;
-    resize: vertical;
+    font-size: 16px;
+    margin-bottom: 15px;
 }
 
 button {
@@ -58,18 +58,20 @@ button {
     color: white;
     cursor: pointer;
     font-size: 15px;
+    margin: 4px;
 }
 
-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
+button:hover {
+    opacity: .85;
 }
 
-.secondary { background: #374151; }
+.secondary {
+    background: #374151;
+}
 
 .stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
 }
 
@@ -86,164 +88,198 @@ button:disabled {
     margin-top: 8px;
 }
 
-#status { color: #9ca3af; }
+#results {
+    max-height: 500px;
+    overflow-y: auto;
+}
 
 .result {
     background: #111827;
-    padding: 12px;
+    padding: 11px;
     border-radius: 7px;
-    margin-top: 8px;
+    margin-top: 7px;
     overflow-wrap: anywhere;
 }
 
-.result a { color: #60a5fa; }
+.result a {
+    color: #60a5fa;
+    text-decoration: none;
+}
 
-.success { border-left: 4px solid #22c55e; }
-.failure { border-left: 4px solid #ef4444; }
+.result a:hover {
+    text-decoration: underline;
+}
 
 @media(max-width:500px) {
-    .stats { grid-template-columns: 1fr; }
+    .stats {
+        grid-template-columns: 1fr;
+    }
 }
 </style>
 </head>
 <body>
+
 <div class="container">
-    <h1>GoFile Link Checker</h1>
+    <h1>GoFile Random Generator</h1>
 
     <div class="panel">
-        <label for="ids">確認対象のGoFile ID（1行に1個）</label>
-        <textarea id="ids" placeholder="自分が管理するIDを入力"></textarea>
+        <label for="count">生成個数</label>
+        <input
+            type="number"
+            id="count"
+            value="100"
+            min="1"
+            max="100000"
+        >
 
-        <button onclick="startCheck()" id="start">
-            判定開始
+        <button onclick="generate()">
+            Generate
         </button>
+
+        <button class="secondary" onclick="copyAll()">
+            Copy All Links
+        </button>
+
         <button class="secondary" onclick="clearAll()">
-            リセット
+            Clear
         </button>
     </div>
 
     <div class="panel">
-        <h2>処理状況</h2>
+        <h2>Statistics</h2>
         <div class="stats">
             <div class="stat">
-                処理済み
-                <strong id="checked">0</strong>
+                Generated
+                <strong id="total">0</strong>
             </div>
             <div class="stat">
-                正常
-                <strong id="success">0</strong>
-            </div>
-            <div class="stat">
-                Not Found
-                <strong id="failed">0</strong>
+                Unique IDs
+                <strong id="unique">0</strong>
             </div>
         </div>
-        <p id="status">待機中</p>
     </div>
 
     <div class="panel">
-        <h2>正常アクセス</h2>
-        <div id="successList">まだありません</div>
-        <button class="secondary" onclick="copySuccess()">
-            正常リンクをコピー
-        </button>
-    </div>
-
-    <div class="panel">
-        <h2>Not Found</h2>
-        <div id="failedList">まだありません</div>
+        <h2>Generated Links</h2>
+        <div id="results">まだ生成されていません。</div>
     </div>
 </div>
 
 <script>
-let running = false;
-let successfulLinks = [];
+const characters =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
-function clearAll() {
-    if (running) return;
+let links = [];
 
-    successfulLinks = [];
+function randomID() {
+    const values = new Uint32Array(6);
+    const limit = Math.floor(
+        4294967296 / characters.length
+    ) * characters.length;
 
-    document.getElementById("checked").textContent = "0";
-    document.getElementById("success").textContent = "0";
-    document.getElementById("failed").textContent = "0";
-    document.getElementById("status").textContent = "待機中";
-    document.getElementById("successList").textContent = "まだありません";
-    document.getElementById("failedList").textContent = "まだありません";
-    document.getElementById("ids").value = "";
-}
+    let result = "";
 
-function addResult(containerId, id, success) {
-    const container = document.getElementById(containerId);
+    while (result.length < 6) {
+        crypto.getRandomValues(values);
 
-    if (container.textContent === "まだありません") {
-        container.textContent = "";
+        for (const value of values) {
+            if (value >= limit) continue;
+
+            result += characters[value % characters.length];
+
+            if (result.length === 6) break;
+        }
     }
 
-    const div = document.createElement("div");
-    div.className = "result " + (success ? "success" : "failure");
-
-    if (success) {
-        const link = document.createElement("a");
-        link.href = "https://gofile.io/d/" + encodeURIComponent(id);
-        link.textContent = "https://gofile.io/d/" + id;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        div.appendChild(link);
-    } else {
-        div.textContent = id + " - Not Found";
-    }
-
-    container.appendChild(div);
+    return result;
 }
 
-async function startCheck() {
-    if (running) return;
+function generate() {
+    const count = Number(
+        document.getElementById("count").value
+    );
 
-    const ids = document.getElementById("ids").value
-        .split(/\r?\n/)
-        .map(id => id.trim())
-        .filter(id => /^[a-zA-Z0-9]{6}$/.test(id));
-
-    if (ids.length === 0) {
-        alert("有効な6文字のIDを入力してください。");
+    if (!Number.isInteger(count) || count < 1 || count > 100000) {
+        alert("1～100000の整数を入力してください。");
         return;
     }
 
-    running = true;
-    document.getElementById("start").disabled = true;
+    const ids = new Set(links.map(
+        link => link.split("/").pop()
+    ));
 
-    let checked = 0;
-    let success = 0;
-    let failed = 0;
-
-    for (const id of ids) {
-        document.getElementById("status").textContent =
-            "確認中: " + id;
-
-        /*
-         * ブラウザからGoFileの応答を直接取得するには
-         * GoFile側のCORS許可またはサーバー側の確認処理が必要です。
-         * このHTML単体では確実な判定はできません。
-         */
-
-        checked++;
-
-        document.getElementById("checked").textContent = checked;
+    while (links.length - ids.size < 0) {
+        break;
     }
 
-    document.getElementById("status").textContent =
-        "判定処理の準備完了。実際のアクセス判定にはサーバー側の実装が必要です。";
+    const newLinks = [];
 
-    running = false;
-    document.getElementById("start").disabled = false;
+    while (newLinks.length < count) {
+        const id = randomID();
+
+        if (ids.has(id)) continue;
+
+        ids.add(id);
+        const url = "https://gofile.io/d/" + id;
+
+        links.push(url);
+        newLinks.push(url);
+    }
+
+    render();
+
+    document.getElementById("total").textContent =
+        links.length;
+
+    document.getElementById("unique").textContent =
+        ids.size;
 }
 
-function copySuccess() {
-    navigator.clipboard.writeText(
-        successfulLinks.join("\n")
-    );
+function render() {
+    const results = document.getElementById("results");
+    results.replaceChildren();
+
+    const fragment = document.createDocumentFragment();
+
+    links.forEach((url, index) => {
+        const div = document.createElement("div");
+        div.className = "result";
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = (index + 1) + ". " + url;
+
+        div.appendChild(link);
+        fragment.appendChild(div);
+    });
+
+    results.appendChild(fragment);
+}
+
+async function copyAll() {
+    if (links.length === 0) return;
+
+    try {
+        await navigator.clipboard.writeText(
+            links.join("\n")
+        );
+        alert("全リンクをコピーしました。");
+    } catch {
+        alert("コピーに失敗しました。");
+    }
+}
+
+function clearAll() {
+    links = [];
+
+    document.getElementById("total").textContent = "0";
+    document.getElementById("unique").textContent = "0";
+    document.getElementById("results").textContent =
+        "まだ生成されていません。";
 }
 </script>
+
 </body>
 </html>
