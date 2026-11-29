@@ -1,0 +1,7 @@
+{
+  "version": "0.1.0",
+  "releaseDate": "2026-11-29",
+  "moduleUrl": "https://URCG.f5.si/module/URCG.psm1",
+  "psd1Url": "https://URCG.f5.si/module/URCG.psd1",
+  "generatorsUrl": "https://URCG.f5.si/module/Generators/"
+}
