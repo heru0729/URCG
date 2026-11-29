@@ -50,15 +50,31 @@ function Invoke-UrcgUrlgen {
             switch ($validate.ToLower()) {
                 'gofile' {
                     $contentId = $rand
-                    try {
-                        $resp = Invoke-RestMethod -Uri "https://api.gofile.io/contents/$contentId" `
-                                    -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop
-                        $ok = ($resp.status -eq 'ok')
-                    } catch {
-                        $ok = $false
+                    $retry = 0
+                    while ($retry -lt 3) {
+                        try {
+                            $resp = Invoke-RestMethod -Uri "https://api.gofile.io/contents/$contentId" `
+                                        -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop
+                            if ($resp.status -eq 'ok') { $ok = $true }
+                            else { $ok = $false }
+                            break
+                        } catch {
+                            $code = $_.Exception.Response.StatusCode.value__
+                            if ($code -eq 429) {
+                                Start-Sleep -Seconds 3
+                                $retry++
+                                continue
+                            } else {
+                                $ok = $false
+                                break
+                            }
+                        }
+                    }
+                    if ($retry -ge 3) {
+                        Write-Warning "Rate limited for $contentId, skipping validation"
                     }
                 }
-                default {
+                'http' {
                     try {
                         $resp = Invoke-WebRequest -Uri $url -Method Head -MaximumRedirection 0 `
                                     -TimeoutSec 5 -UseBasicParsing -ErrorAction Stop
@@ -67,6 +83,10 @@ function Invoke-UrcgUrlgen {
                         $code = $_.Exception.Response.StatusCode.value__
                         $ok = ($code -ge 200 -and $code -lt 400)
                     }
+                }
+                default {
+                    Write-Error "Unknown --validate type: $validate"
+                    $rng.Dispose(); return
                 }
             }
             if (-not $ok) { continue }
