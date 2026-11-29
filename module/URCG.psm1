@@ -22,9 +22,17 @@ function urcg {
 
     $opts = @{}
     for ($i = 0; $i -lt $Args.Count; $i++) {
-        if ($Args[$i] -like '--*') {
-            $key = $Args[$i].TrimStart('-')
-            $val = if ($i + 1 -lt $Args.Count -and $Args[$i + 1] -notlike '--*') { $Args[++$i] } else { $true }
+        $arg = [string]$Args[$i]
+        if ($arg -like '--*') {
+            $key = $arg.TrimStart('-')
+            $val = $true
+            if ($i + 1 -lt $Args.Count) {
+                $next = [string]$Args[$i + 1]
+                if ($next -notlike '--*') {
+                    $val = $next
+                    $i++
+                }
+            }
             $opts[$key] = $val
         }
     }
