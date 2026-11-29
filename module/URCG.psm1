@@ -2,6 +2,10 @@
 $script:UrcgVersion = '0.1.0'
 $script:GeneratorsDir = Join-Path $PSScriptRoot 'Generators'
 
+$script:CoreDir = Join-Path $PSScriptRoot 'Core'
+Get-ChildItem -Path $script:CoreDir -Filter '*.ps1' -ErrorAction SilentlyContinue |
+    ForEach-Object { . $_.FullName }
+
 # Auto-load generators (extensibility)
 Get-ChildItem -Path $script:GeneratorsDir -Filter '*.ps1' -ErrorAction SilentlyContinue |
     ForEach-Object { . $_.FullName }
