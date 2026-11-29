@@ -29,6 +29,7 @@ function urcg {
         }
     }
 
+        Write-Host "DEBUG opts: $($opts | ConvertTo-Json -Compress)" -ForegroundColor Magenta
     switch ($Command) {
         '--help'    { Show-UrcgHelp; return }
         '--version' { "urcg $script:UrcgVersion"; return }
