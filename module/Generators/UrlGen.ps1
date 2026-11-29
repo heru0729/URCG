@@ -1,17 +1,45 @@
 # URL generator with random segment
 function Invoke-UrcgUrlgen {
     param(
-        [string]$template = "https://gofile.io/d/{rand}",
-        [int]$length = 6,
-        [string]$charset = "alnum",
-        [int]$count = 1,
+        [string]$template = "",
+        [string]$length = "",
+        [string]$charset = "",
+        [string]$count = "",
         [switch]$unique
     )
 
-    if ($length -lt 1) { Write-Error "--length must be >= 1"; return }
+    # Interactive prompts if not provided
+    if (-not $template) {
+        Write-Host "URL template (must contain {rand}):" -ForegroundColor Cyan
+        Write-Host "  Example: https://example.com/{rand}" -ForegroundColor DarkGray
+        $template = Read-Host
+        if (-not $template) { Write-Error "Template is required"; return }
+    }
     if ($template -notmatch '\{rand\}') {
         Write-Error "--template must contain {rand} placeholder"; return
     }
+
+    if (-not $length) {
+        Write-Host "Random segment length [6]:" -ForegroundColor Cyan
+        $length = Read-Host
+        if (-not $length) { $length = "6" }
+    }
+    $length = [int]$length
+
+    if (-not $charset) {
+        Write-Host "Charset [alnum] (alnum/alpha/digit/hex/custom):" -ForegroundColor Cyan
+        $charset = Read-Host
+        if (-not $charset) { $charset = "alnum" }
+    }
+
+    if (-not $count) {
+        Write-Host "Count [1]:" -ForegroundColor Cyan
+        $count = Read-Host
+        if (-not $count) { $count = "1" }
+    }
+    $count = [int]$count
+
+    if ($length -lt 1) { Write-Error "--length must be >= 1"; return }
 
     $chars = switch ($charset.ToLower()) {
         'alnum'  { 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789' }
