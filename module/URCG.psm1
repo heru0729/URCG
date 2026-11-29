@@ -50,6 +50,9 @@ Usage:
 Commands:
   number     Generate random integers
   uuid       Generate UUIDs
+  password   Generate random passwords
+  color      Generate HEX/RGB colors
+  id         Generate alphanumeric IDs
   --help     Show this help
   --version  Show version
 
