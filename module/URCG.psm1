@@ -17,8 +17,14 @@ function urcg {
         [string]$Command,
 
         [Parameter(ValueFromRemainingArguments = $true)]
-        [string[]]$Args
+        [object[]]$Rest
     )
+
+    # $Rest を文字列配列に変換
+    $Args = @($Rest | ForEach-Object { [string]$_ })
+
+    # 以降、$Args を使うパーサはそのまま
+}
 
     $opts = @{}
     for ($i = 0; $i -lt $Args.Count; $i++) {
