@@ -14,7 +14,6 @@ function Invoke-UrcgUrlgen {
         Write-Error "--template must contain {rand} placeholder"; return
     }
 
-    # Resolve charset
     $chars = switch ($charset.ToLower()) {
         'alnum'  { 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789' }
         'alpha'  { 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz' }
@@ -36,7 +35,6 @@ function Invoke-UrcgUrlgen {
             $rng.Dispose(); return
         }
 
-        # Generate random segment
         $buf = New-Object byte[] $length
         $rng.GetBytes($buf)
         $rand = -join (0..($length - 1) | ForEach-Object { $chars[$buf[$_] % $chars.Length] })
@@ -44,34 +42,22 @@ function Invoke-UrcgUrlgen {
 
         if ($unique -and $seen.ContainsKey($url)) { continue }
 
-        # Validation
         if ($validate) {
             $ok = $false
             switch ($validate.ToLower()) {
                 'gofile' {
-                    $contentId = $rand
-                    $retry = 0
-                    while ($retry -lt 3) {
-                        try {
-                            $resp = Invoke-RestMethod -Uri "https://api.gofile.io/contents/$contentId" `
-                                        -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop
-                            if ($resp.status -eq 'ok') { $ok = $true }
-                            else { $ok = $false }
-                            break
-                        } catch {
-                            $code = $_.Exception.Response.StatusCode.value__
-                            if ($code -eq 429) {
-                                Start-Sleep -Seconds 3
-                                $retry++
-                                continue
-                            } else {
-                                $ok = $false
-                                break
-                            }
+                    try {
+                        $resp = Invoke-RestMethod -Uri "https://api.gofile.io/contents/$rand" `
+                                    -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
+                        $ok = ($resp.status -eq 'ok')
+                    } catch {
+                        $code = $_.Exception.Response.StatusCode.value__
+                        if ($code -eq 429) {
+                            Write-Warning "Rate limited by Gofile API. Aborting validation."
+                            $rng.Dispose()
+                            return @()
                         }
-                    }
-                    if ($retry -ge 3) {
-                        Write-Warning "Rate limited for $contentId, skipping validation"
+                        $ok = $false
                     }
                 }
                 'http' {
