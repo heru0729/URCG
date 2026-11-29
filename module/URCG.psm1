@@ -40,6 +40,8 @@ function urcg {
          'dice'      { return Invoke-UrcgDice @opts }
          'coin'      { return Invoke-UrcgCoin @opts }
          'json'      { return Invoke-UrcgJson @opts }
+         'update'    { return Invoke-UrcgUpdate }
+         'uninstall' { return Invoke-UrcgUninstall }
         ''          { Show-UrcgHelp; return }
         default {
             Write-Error "Unknown command: $Command. Run 'urcg --help'."
