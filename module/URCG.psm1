@@ -30,6 +30,9 @@ function urcg {
         '--version' { "urcg $script:UrcgVersion"; return }
         'number'    { return Invoke-UrcgNumber @opts }
         'uuid'      { return Invoke-UrcgUuid @opts }
+        'password'  { return Invoke-UrcgPassword @opts }
+         'color'     { return Invoke-UrcgColor @opts }
+         'id'        { return Invoke-UrcgId @opts }
         ''          { Show-UrcgHelp; return }
         default {
             Write-Error "Unknown command: $Command. Run 'urcg --help'."
