@@ -40,6 +40,7 @@ function urcg {
          'dice'      { return Invoke-UrcgDice @opts }
          'coin'      { return Invoke-UrcgCoin @opts }
          'json'      { return Invoke-UrcgJson @opts }
+         'urlgen'    { return Invoke-UrcgUrlgen @opts }
          'update'    { return Invoke-UrcgUpdate }
          'uninstall' { return Invoke-UrcgUninstall }
         ''          { Show-UrcgHelp; return }
@@ -65,6 +66,7 @@ Commands:
   dice       Roll dice
   coin       Toss a coin (Heads/Tails)
   json       Generate dummy JSON user data
+  urlgen     Generate URLs with random segment (optional validation)
   --help     Show this help
   --version  Show version
   update     Check for updates and install latest
