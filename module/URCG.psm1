@@ -67,6 +67,8 @@ Commands:
   json       Generate dummy JSON user data
   --help     Show this help
   --version  Show version
+  update     Check for updates and install latest
+  uninstall  Remove URCG from this machine
 
 Examples:
   urcg number --min 1 --max 100 --count 20
