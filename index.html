@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>URCG - Universal Random Content Generator</title>
+  <style>
+    body { font-family: sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; line-height: 1.6; }
+    code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
+    pre { background: #f0f0f0; padding: 12px; border-radius: 6px; overflow-x: auto; }
+    h1 { border-bottom: 2px solid #333; padding-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <h1>URCG</h1>
+  <p>Universal Random Content Generator — Windows向けランダムコンテンツ生成CLIツール</p>
+
+  <h2>インストール</h2>
+  <p>PowerShell で以下を実行：</p>
+  <pre><code>irm https://URCG.f5.si/install.ps1 | iex</code></pre>
+
+  <h2>使い方</h2>
+  <pre><code>urcg --help
+urcg number --min 1 --max 100 --count 20
+urcg uuid --count 10</code></pre>
+
+  <h2>バージョン</h2>
+  <p>最新版: <span id="ver">loading...</span></p>
+  <script>
+    fetch('version.json').then(r => r.json()).then(v => {
+      document.getElementById('ver').textContent = v.version;
+    }).catch(() => {
+      document.getElementById('ver').textContent = 'unknown';
+    });
+  </script>
+
+  <h2>リンク</h2>
+  <ul>
+    <li><a href="https://github.com/あなたのユーザー名/urcg">GitHub リポジトリ</a></li>
+    <li><a href="version.json">version.json</a></li>
+  </ul>
+</body>
+</html>
