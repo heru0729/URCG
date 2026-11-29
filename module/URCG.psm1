@@ -1,13 +1,14 @@
 # URCG.psm1 - Entry Point
 $script:UrcgVersion = '0.1.0'
 $script:GeneratorsDir = Join-Path $PSScriptRoot 'Generators'
-
 $script:CoreDir = Join-Path $PSScriptRoot 'Core'
-Get-ChildItem -Path $script:CoreDir -Filter '*.ps1' -ErrorAction SilentlyContinue |
+
+# Auto-load generators
+Get-ChildItem -Path $script:GeneratorsDir -Filter '*.ps1' -ErrorAction SilentlyContinue |
     ForEach-Object { . $_.FullName }
 
-# Auto-load generators (extensibility)
-Get-ChildItem -Path $script:GeneratorsDir -Filter '*.ps1' -ErrorAction SilentlyContinue |
+# Auto-load core modules
+Get-ChildItem -Path $script:CoreDir -Filter '*.ps1' -ErrorAction SilentlyContinue |
     ForEach-Object { . $_.FullName }
 
 function urcg {
@@ -20,12 +21,10 @@ function urcg {
         [object[]]$Rest
     )
 
-    # $Rest を文字列配列に変換
+    # Convert $Rest to string array (prevents {rand} from being evaluated as scriptblock)
     $Args = @($Rest | ForEach-Object { [string]$_ })
 
-    # 以降、$Args を使うパーサはそのまま
-}
-
+    # Parse options
     $opts = @{}
     for ($i = 0; $i -lt $Args.Count; $i++) {
         $arg = [string]$Args[$i]
@@ -43,21 +42,20 @@ function urcg {
         }
     }
 
-        Write-Host "DEBUG opts: $($opts | ConvertTo-Json -Compress)" -ForegroundColor Magenta
     switch ($Command) {
         '--help'    { Show-UrcgHelp; return }
         '--version' { "urcg $script:UrcgVersion"; return }
         'number'    { return Invoke-UrcgNumber @opts }
         'uuid'      { return Invoke-UrcgUuid @opts }
         'password'  { return Invoke-UrcgPassword @opts }
-         'color'     { return Invoke-UrcgColor @opts }
-         'id'        { return Invoke-UrcgId @opts }
-         'dice'      { return Invoke-UrcgDice @opts }
-         'coin'      { return Invoke-UrcgCoin @opts }
-         'json'      { return Invoke-UrcgJson @opts }
-         'urlgen'    { return Invoke-UrcgUrlgen @opts }
-         'update'    { return Invoke-UrcgUpdate }
-         'uninstall' { return Invoke-UrcgUninstall }
+        'color'     { return Invoke-UrcgColor @opts }
+        'id'        { return Invoke-UrcgId @opts }
+        'dice'      { return Invoke-UrcgDice @opts }
+        'coin'      { return Invoke-UrcgCoin @opts }
+        'json'      { return Invoke-UrcgJson @opts }
+        'urlgen'    { return Invoke-UrcgUrlgen @opts }
+        'update'    { return Invoke-UrcgUpdate }
+        'uninstall' { return Invoke-UrcgUninstall }
         ''          { Show-UrcgHelp; return }
         default {
             Write-Error "Unknown command: $Command. Run 'urcg --help'."
@@ -81,14 +79,16 @@ Commands:
   dice       Roll dice
   coin       Toss a coin (Heads/Tails)
   json       Generate dummy JSON user data
-  urlgen     Generate URLs with random segment (optional validation)
-  --help     Show this help
-  --version  Show version
+  urlgen     Generate URLs with random segment
   update     Check for updates and install latest
   uninstall  Remove URCG from this machine
+  --help     Show this help
+  --version  Show version
 
 Examples:
   urcg number --min 1 --max 100 --count 20
   urcg uuid --count 10
+  urcg password --length 24 --count 5
+  urcg urlgen --template 'https://gofile.io/d/{rand}' --length 6 --count 5
 "@
 }
