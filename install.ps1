@@ -31,7 +31,7 @@ New-Item -ItemType Directory -Path (Join-Path $ModuleDir 'Core') -Force | Out-Nu
 
 $files = @(
     @{ Path = 'URCG.psd1'; Url = "$BaseUrl/module/URCG.psd1" },
-    @{ Path = 'URCG.psm1'; Url = "$BaseUrl/module/URCG.psm1" }
+    @{ Path = 'URCG.psm1'; Url = "$BaseUrl/module/URCG.psm1" },
     @{ Path = 'Core\Maintenance.ps1'; Url = "$BaseUrl/module/Core/Maintenance.ps1" }
 )
 foreach ($f in $files) {
@@ -47,26 +47,47 @@ foreach ($g in $genNames) {
     Write-Host "  Downloaded: Generators/$g"
 }
 
-# 4. $PROFILE に自動インポート行を追記
+# 4. 自動インポート設定（$PROFILE → urcg.cmd の順でフォールバック）
 $marker     = '# >>> URCG auto-import >>>'
 $endMarker  = '# <<< URCG auto-import <<<'
 $importLine = "Import-Module '$ModuleDir\URCG.psd1' -ErrorAction SilentlyContinue"
+$cmdPath    = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\urcg.cmd'
 
-$profileDir = Split-Path $PROFILE -Parent
-if (-not (Test-Path $profileDir)) {
-    New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+$profileOk = $false
+try {
+    $profileDir = Split-Path $PROFILE -Parent
+    if (-not (Test-Path $profileDir)) {
+        New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+    }
+    if (-not (Test-Path $PROFILE)) {
+        New-Item -ItemType File -Path $PROFILE -Force | Out-Null
+    }
+    $profileContent = Get-Content $PROFILE -Raw -ErrorAction SilentlyContinue
+    if ($profileContent -notmatch [regex]::Escape($marker)) {
+        Add-Content -Path $PROFILE -Value "`n$marker`n$importLine`n$endMarker"
+        Write-Host "Added auto-import to `$PROFILE"
+    } else {
+        Write-Host "`$PROFILE already configured"
+    }
+    $profileOk = $true
+} catch {
+    Write-Host "Warning: could not configure `$PROFILE. Falling back to urcg.cmd" -ForegroundColor Yellow
 }
-if (-not (Test-Path $PROFILE)) {
-    New-Item -ItemType File -Path $PROFILE -Force | Out-Null
-}
-$profileContent = Get-Content $PROFILE -Raw -ErrorAction SilentlyContinue
-if ($profileContent -notmatch [regex]::Escape($marker)) {
-    Add-Content -Path $PROFILE -Value "`n$marker`n$importLine`n$endMarker"
-    Write-Host "Added auto-import to `$PROFILE"
-} else {
-    Write-Host "`$PROFILE already configured"
+
+# フォールバック：$PROFILE が使えない、または念のため urcg.cmd も用意
+if (-not $profileOk -or -not (Test-Path $cmdPath)) {
+    try {
+        $wrapper = @"
+@echo off
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Import-Module '$ModuleDir\URCG.psd1'; urcg %*"
+"@
+        $wrapper | Out-File -FilePath $cmdPath -Encoding ASCII -Force
+        Write-Host "Created command wrapper: $cmdPath"
+    } catch {
+        Write-Error "Failed to create urcg.cmd fallback: $($_.Exception.Message)"
+    }
 }
 
 Write-Host ""
 Write-Host "URCG v$($ver.version) installed successfully!" -ForegroundColor Green
-Write-Host "Open a new PowerShell window and run: urcg --help"
+Write-Host "If 'urcg' is not recognized, open a new PowerShell window."
