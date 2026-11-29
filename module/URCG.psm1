@@ -33,6 +33,9 @@ function urcg {
         'password'  { return Invoke-UrcgPassword @opts }
          'color'     { return Invoke-UrcgColor @opts }
          'id'        { return Invoke-UrcgId @opts }
+         'dice'      { return Invoke-UrcgDice @opts }
+         'coin'      { return Invoke-UrcgCoin @opts }
+         'json'      { return Invoke-UrcgJson @opts }
         ''          { Show-UrcgHelp; return }
         default {
             Write-Error "Unknown command: $Command. Run 'urcg --help'."
