@@ -2,41 +2,128 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>URCG - Universal Random Content Generator</title>
   <style>
-    body { font-family: sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; line-height: 1.6; }
-    code { background: #f0f0f0; padding: 2px 6px; border-radius: 4px; }
-    pre { background: #f0f0f0; padding: 12px; border-radius: 6px; overflow-x: auto; }
-    h1 { border-bottom: 2px solid #333; padding-bottom: 8px; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+      line-height: 1.7;
+      color: #222;
+      background: #fafafa;
+    }
+    h1 { border-bottom: 3px solid #333; padding-bottom: 12px; margin-bottom: 8px; }
+    h2 { margin-top: 40px; border-left: 4px solid #333; padding-left: 12px; }
+    h3 { margin-top: 24px; color: #444; }
+    code { background: #eee; padding: 2px 6px; border-radius: 4px; font-size: 0.92em; }
+    pre {
+      background: #1e1e1e;
+      color: #e0e0e0;
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.9em;
+      line-height: 1.5;
+    }
+    pre code { background: none; padding: 0; color: inherit; }
+    .lead { color: #666; font-size: 1.05em; }
+    .badge {
+      display: inline-block;
+      background: #333;
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.85em;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+    th, td { border: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+    th { background: #f0f0f0; }
+    a { color: #0066cc; }
+    .footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid #ddd; color: #888; font-size: 0.9em; }
   </style>
 </head>
 <body>
-  <h1>URCG</h1>
-  <p>Universal Random Content Generator — Windows向けランダムコンテンツ生成CLIツール</p>
+  <h1>URCG <span class="badge" id="ver">...</span></h1>
+  <p class="lead">Universal Random Content Generator — Windows向けランダムコンテンツ生成CLIツール</p>
 
   <h2>インストール</h2>
   <p>PowerShell で以下を実行：</p>
-  <pre><code>irm https://URCG.f5.si/install.ps1 | iex</code></pre>
+  <pre><code>irm https://urcg.f5.si/install.ps1 | iex</code></pre>
+  <p>インストール後、新しい PowerShell ウィンドウで <code>urcg</code> が使えます。管理者権限は不要です。</p>
 
   <h2>使い方</h2>
-  <pre><code>urcg --help
-urcg number --min 1 --max 100 --count 20
-urcg uuid --count 10</code></pre>
 
-  <h2>バージョン</h2>
-  <p>最新版: <span id="ver">loading...</span></p>
-  <script>
-    fetch('version.json').then(r => r.json()).then(v => {
-      document.getElementById('ver').textContent = v.version;
-    }).catch(() => {
-      document.getElementById('ver').textContent = 'unknown';
-    });
-  </script>
+  <h3>対話型メニュー（引数なしで起動）</h3>
+  <pre><code>urcg</code></pre>
+  <p>矢印キーでコマンドを選び、Enterで決定。オプションを入力して実行します。</p>
+
+  <h3>コマンド一覧</h3>
+  <table>
+    <thead>
+      <tr><th>コマンド</th><th>説明</th><th>例</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>number</code></td><td>ランダム整数</td><td><code>urcg number --min 1 --max 100 --count 20</code></td></tr>
+      <tr><td><code>uuid</code></td><td>UUID</td><td><code>urcg uuid --count 10</code></td></tr>
+      <tr><td><code>password</code></td><td>パスワード（CSPRNG）</td><td><code>urcg password --length 24 --count 5</code></td></tr>
+      <tr><td><code>color</code></td><td>HEX / RGB カラー</td><td><code>urcg color --format hex --count 10</code></td></tr>
+      <tr><td><code>id</code></td><td>英数字ID（CSPRNG）</td><td><code>urcg id --length 6 --count 10</code></td></tr>
+      <tr><td><code>dice</code></td><td>サイコロ</td><td><code>urcg dice --sides 6 --count 5</code></td></tr>
+      <tr><td><code>coin</code></td><td>コイントス</td><td><code>urcg coin --count 10</code></td></tr>
+      <tr><td><code>json</code></td><td>ダミーJSONデータ</td><td><code>urcg json --count 3</code></td></tr>
+      <tr><td><code>urlgen</code></td><td>URL生成（<code>{rand}</code> 置換）</td><td><code>urcg urlgen --template 'https://gofile.io/d/{rand}' --length 6 --count 5</code></td></tr>
+      <tr><td><code>update</code></td><td>アップデート確認</td><td><code>urcg update</code></td></tr>
+      <tr><td><code>uninstall</code></td><td>アンインストール</td><td><code>urcg uninstall</code></td></tr>
+      <tr><td><code>--help</code></td><td>ヘルプ表示</td><td><code>urcg --help</code></td></tr>
+      <tr><td><code>--version</code></td><td>バージョン表示</td><td><code>urcg --version</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>URL生成の例</h3>
+  <pre><code># Gofile形式のURLを6文字で5個
+urcg urlgen --template 'https://gofile.io/d/{rand}' --length 6 --count 5
+
+# YouTube形式
+urcg urlgen --template 'https://youtube.com/watch?v={rand}' --length 11 --charset alnum --count 3
+
+# 任意文字セット
+urcg urlgen --template 'https://example.com/{rand}' --length 8 --charset 'abcXYZ0123' --count 5</code></pre>
+
+  <h3>共通オプション</h3>
+  <ul>
+    <li><code>--count N</code> — 生成個数</li>
+    <li><code>--unique</code> — 重複除外</li>
+    <li><code>--charset</code> — <code>alnum</code> / <code>alpha</code> / <code>digit</code> / <code>hex</code> / 任意文字列</li>
+  </ul>
+
+  <h2>セキュリティ</h2>
+  <ul>
+    <li>パスワード・ID・UUID は <strong>CSPRNG</strong>（.NET <code>RandomNumberGenerator</code>）を使用</li>
+    <li>HTTPS 通信のみ</li>
+    <li>管理者権限不要（ユーザー単位インストール）</li>
+    <li>生成データを外部に送信しません</li>
+  </ul>
 
   <h2>リンク</h2>
   <ul>
-    <li><a href="https://github.com/heru0729/urcg">GitHub リポジトリ</a></li>
+    <li><a href="https://github.com/heru0729/URCG">GitHub リポジトリ</a></li>
     <li><a href="version.json">version.json</a></li>
   </ul>
+
+  <div class="footer">
+    <p>URCG — Universal Random Content Generator</p>
+  </div>
+
+  <script>
+    fetch('version.json')
+      .then(r => r.json())
+      .then(v => { document.getElementById('ver').textContent = 'v' + v.version; })
+      .catch(() => { document.getElementById('ver').textContent = 'unknown'; });
+  </script>
 </body>
 </html>
