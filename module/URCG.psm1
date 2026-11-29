@@ -1,0 +1,57 @@
+# URCG.psm1 - Entry Point
+$script:UrcgVersion = '0.1.0'
+$script:GeneratorsDir = Join-Path $PSScriptRoot 'Generators'
+
+# Auto-load generators (extensibility)
+Get-ChildItem -Path $script:GeneratorsDir -Filter '*.ps1' -ErrorAction SilentlyContinue |
+    ForEach-Object { . $_.FullName }
+
+function urcg {
+    [CmdletBinding()]
+    param(
+        [Parameter(Position = 0)]
+        [string]$Command,
+
+        [Parameter(ValueFromRemainingArguments = $true)]
+        [string[]]$Args
+    )
+
+    $opts = @{}
+    for ($i = 0; $i -lt $Args.Count; $i++) {
+        if ($Args[$i] -like '--*') {
+            $key = $Args[$i].TrimStart('-')
+            $val = if ($i + 1 -lt $Args.Count -and $Args[$i + 1] -notlike '--*') { $Args[++$i] } else { $true }
+            $opts[$key] = $val
+        }
+    }
+
+    switch ($Command) {
+        '--help'    { Show-UrcgHelp; return }
+        '--version' { "urcg $script:UrcgVersion"; return }
+        'number'    { return Invoke-UrcgNumber @opts }
+        'uuid'      { return Invoke-UrcgUuid @opts }
+        ''          { Show-UrcgHelp; return }
+        default {
+            Write-Error "Unknown command: $Command. Run 'urcg --help'."
+        }
+    }
+}
+
+function Show-UrcgHelp {
+    @"
+URCG - Universal Random Content Generator v$script:UrcgVersion
+
+Usage:
+  urcg <command> [options]
+
+Commands:
+  number     Generate random integers
+  uuid       Generate UUIDs
+  --help     Show this help
+  --version  Show version
+
+Examples:
+  urcg number --min 1 --max 100 --count 20
+  urcg uuid --count 10
+"@
+}
