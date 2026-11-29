@@ -27,10 +27,12 @@ if (Test-Path $ModuleDir) {
 # 3. モジュールファイルダウンロード
 New-Item -ItemType Directory -Path $ModuleDir -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $ModuleDir 'Generators') -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $ModuleDir 'Core') -Force | Out-Null
 
 $files = @(
     @{ Path = 'URCG.psd1'; Url = "$BaseUrl/module/URCG.psd1" },
     @{ Path = 'URCG.psm1'; Url = "$BaseUrl/module/URCG.psm1" }
+    @{ Path = 'Core\Maintenance.ps1'; Url = "$BaseUrl/module/Core/Maintenance.ps1" }
 )
 foreach ($f in $files) {
     $dest = Join-Path $ModuleDir $f.Path
